@@ -12,8 +12,8 @@ async function bootstrap() {
   app.enableCors({
     origin: (
       config.get<string>('CORS_ORIGINS') ??
-      'http://localhost:3001,http://localhost:3002,http://localhost:3000,https://indu-x-marketplace-frontend.vercel.app'
-    )
+      'http://localhost:3001,http://localhost:3002,http://localhost:3000,https://indu-x-marketplace-frontend.vercel.app')
+
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
