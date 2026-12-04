@@ -12,7 +12,7 @@ async function bootstrap() {
   app.enableCors({
     origin: (
       config.get<string>('CORS_ORIGINS') ??
-      'http://localhost:3001,http://localhost:3002,http://localhost:3000'
+      'http://localhost:3001,http://localhost:3002,http://localhost:3000,https://marketplace-backend-production-e92e087f.up.railway.app/api'
     )
       .split(',')
       .map((origin) => origin.trim())
