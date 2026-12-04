@@ -1,0 +1,34 @@
+# Dependencies
+/node_modules
+
+# Build and test outputs
+/dist
+/build
+/coverage
+/test-results
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Secrets and uploads
+*.pem
+*.key
+/uploads
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea
+.vscode
