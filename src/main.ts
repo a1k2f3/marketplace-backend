@@ -30,6 +30,7 @@ async function bootstrap() {
     origin: [
       'http://localhost:3000',
       'http://localhost:3001','https://indu-x-marketplace-frontend.vercel.app',
+      'https://admin-indus-x.vercel.app/'
     ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
