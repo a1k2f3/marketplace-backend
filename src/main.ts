@@ -18,8 +18,9 @@ async function bootstrap() {
 
   // CORS configuration
   const corsOrigins = (
-    config.get<string>('CORS_ORIGINS') ??
-    'http://localhost:3000,http://localhost:3001,http://localhost:3002,https://indu-x-marketplace-frontend.vercel.app'
+    config.get<string>('CORS_ORIGINS') 
+    ??
+    ''
   )
     .split(',')
     .map((origin) => origin.trim())
