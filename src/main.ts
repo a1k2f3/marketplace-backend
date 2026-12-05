@@ -17,17 +17,20 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // CORS configuration
-  const corsOrigins = (
-    config.get<string>('CORS_ORIGINS') 
-    ??
-    ''
-  )
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  // const corsOrigins = (
+  //   config.get<string>('CORS_ORIGINS') 
+  //   ??
+  //   ''
+  // )
+  //   .split(',')
+  //   .map((origin) => origin.trim())
+  //   .filter(Boolean);
 
   app.enableCors({
-    origin: corsOrigins,
+    origin: [
+      'http://localhost:3000',
+      'http://localhost:3001','https://indu-x-marketplace-frontend.vercel.app/',
+    ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
