@@ -17,6 +17,7 @@ export class VendorsController {
     @Query('lng') longitude?: string,
     @Query('radius') radius?: string,
     @Query('city') city?: string,
+    @Query('location') location?: string,
   ) {
     if (latitude !== undefined || longitude !== undefined) {
       const lat = Number(latitude);
@@ -31,7 +32,7 @@ export class VendorsController {
       }
       return this.vendors.findNearby(lat, lng, meters);
     }
-    return this.vendors.findPublic(city);
+    return this.vendors.findPublic(city, location);
   }
 
   @Put('profile/me')

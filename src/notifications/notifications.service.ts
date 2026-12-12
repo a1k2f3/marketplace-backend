@@ -17,6 +17,13 @@ export class NotificationsService {
       .limit(100);
   }
 
+  forGuest(guestSessionId: string) {
+    return this.notifications
+      .find({ guestSession: new Types.ObjectId(guestSessionId) })
+      .sort({ createdAt: -1 })
+      .limit(100);
+  }
+
   async notifyUser(
     userId: string,
     category: string,
@@ -26,6 +33,22 @@ export class NotificationsService {
   ) {
     return this.notifications.create({
       recipient: new Types.ObjectId(userId),
+      category,
+      title,
+      message,
+      data,
+    });
+  }
+
+  async notifyGuest(
+    guestSessionId: string,
+    category: string,
+    title: string,
+    message: string,
+    data?: Record<string, unknown>,
+  ) {
+    return this.notifications.create({
+      guestSession: new Types.ObjectId(guestSessionId),
       category,
       title,
       message,

@@ -85,6 +85,7 @@ export class ServicesService {
     longitude?: string;
     radius?: string;
     sort?: string;
+    vendorId?: string;
   }) {
     const serviceFilter: Record<string, unknown> = {
       isActive: true,
@@ -122,6 +123,17 @@ export class ServicesService {
       serviceFilter.vendor = { $in: vendorIds };
     }
 
+    if (filters.vendorId) {
+      if (!Types.ObjectId.isValid(filters.vendorId)) {
+        throw new BadRequestException('vendorId must be a valid vendor ID');
+      }
+      const selectedVendorId = new Types.ObjectId(filters.vendorId);
+      vendorIds = vendorIds
+        ? vendorIds.filter((id) => id.equals(selectedVendorId))
+        : [selectedVendorId];
+      serviceFilter.vendor = { $in: vendorIds };
+    }
+
     if (filters.latitude !== undefined || filters.longitude !== undefined) {
       const latitude = Number(filters.latitude);
       const longitude = Number(filters.longitude);
@@ -155,7 +167,10 @@ export class ServicesService {
     const results = await this.services
       .find(serviceFilter)
       .populate('category')
-      .populate('vendor')
+      .populate({
+        path: 'vendor',
+        select: 'businessName description city area address location averageRating reviewCount approvalStatus',
+      })
       .sort(sort)
       .limit(100);
     if (filters.sort === 'rating') {
@@ -207,7 +222,10 @@ export class ServicesService {
         moderationStatus: 'Approved',
       })
       .populate('category')
-      .populate('vendor');
+      .populate({
+        path: 'vendor',
+        select: 'businessName description phone city area address location averageRating reviewCount approvalStatus',
+      });
     if (!service) throw new NotFoundException('Service was not found');
     return service;
   }

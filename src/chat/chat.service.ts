@@ -96,6 +96,7 @@ export class ChatService {
     return this.conversations
       .find({ participantIds: new Types.ObjectId(userId) })
       .populate('vendor')
+      .populate({ path: 'guestSession', select: 'name phone' })
       .populate({ path: 'booking', populate: { path: 'service' } })
       .sort({ lastMessageAt: -1 });
   }

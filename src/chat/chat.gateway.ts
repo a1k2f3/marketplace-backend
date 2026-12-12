@@ -83,6 +83,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   handleDisconnect(client: Socket) {
+    delete client.data.messageRateWindow;
     const identity = this.identity(client);
     if (!identity) return;
     const remaining = Math.max((this.onlineUsers.get(identity) ?? 1) - 1, 0);
@@ -99,11 +100,18 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() body: { conversationId: string },
   ) {
+    if (!Types.ObjectId.isValid(body?.conversationId)) {
+      return { event: 'error', data: { message: 'Conversation was not found' } };
+    }
     const conversation = await this.conversations.findById(body.conversationId);
     if (!conversation || !this.canAccess(client, conversation)) {
       return { event: 'error', data: { message: 'Conversation access denied' } };
     }
     await client.join(conversation.id);
+    await this.messages.updateMany(
+      { conversation: conversation._id, ...this.incomingMessages(client), read: false },
+      { $set: { read: true, readAt: new Date() } },
+    );
     const history = await this.messages
       .find({ conversation: conversation._id })
       .sort({ createdAt: 1 })
@@ -116,8 +124,23 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() body: { conversationId: string; text: string; attachments?: string[] },
   ) {
-    if (!body.text?.trim()) {
-      return { event: 'error', data: { message: 'Message text is required' } };
+    const text = body?.text?.trim();
+    if (!text || text.length > 4000) {
+      return { event: 'error', data: { message: 'Message must contain 1 to 4000 characters' } };
+    }
+    if (!this.allowMessage(client)) {
+      return { event: 'error', data: { message: 'Message rate limit exceeded' } };
+    }
+    const attachments = body.attachments ?? [];
+    if (
+      !Array.isArray(attachments) ||
+      attachments.length > 5 ||
+      attachments.some((attachment) => typeof attachment !== 'string' || attachment.length > 2048)
+    ) {
+      return { event: 'error', data: { message: 'Message attachments are invalid' } };
+    }
+    if (!Types.ObjectId.isValid(body.conversationId)) {
+      return { event: 'error', data: { message: 'Conversation was not found' } };
     }
     const conversation = await this.conversations.findById(body.conversationId);
     if (!conversation || !this.canAccess(client, conversation)) {
@@ -131,8 +154,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       senderGuest: client.data.guestSessionId
         ? new Types.ObjectId(client.data.guestSessionId)
         : undefined,
-      text: body.text.trim(),
-      attachments: body.attachments ?? [],
+      text,
+      attachments,
     });
     conversation.lastMessageAt = new Date();
     await conversation.save();
@@ -147,7 +170,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const conversation = await this.conversations.findById(body.conversationId);
     if (!conversation || !this.canAccess(client, conversation)) return;
     await this.messages.updateMany(
-      { conversation: conversation._id, read: false },
+      { conversation: conversation._id, ...this.incomingMessages(client), read: false },
       { $set: { read: true, readAt: new Date() } },
     );
     this.server.to(conversation.id).emit('messages.read', {
@@ -173,9 +196,33 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       ?? (client.data.guestSessionId as string | undefined);
   }
 
+  private incomingMessages(client: Socket) {
+    if (client.data.guestSessionId) {
+      return { senderGuest: { $ne: new Types.ObjectId(client.data.guestSessionId) } };
+    }
+    return { senderUser: { $ne: new Types.ObjectId(client.data.userId) } };
+  }
+
   private getBearer(client: Socket) {
     const authorization = client.handshake.headers.authorization;
-    if (typeof authorization !== 'string') return undefined;
-    return authorization.replace(/^Bearer\s+/i, '');
+    if (typeof authorization === 'string') {
+      return authorization.replace(/^Bearer\s+/i, '');
+    }
+    const accessToken = client.handshake.auth?.accessToken;
+    return typeof accessToken === 'string' ? accessToken : undefined;
+  }
+
+  private allowMessage(client: Socket) {
+    const now = Date.now();
+    const current = client.data.messageRateWindow as
+      | { startedAt: number; count: number }
+      | undefined;
+    if (!current || now - current.startedAt >= 60_000) {
+      client.data.messageRateWindow = { startedAt: now, count: 1 };
+      return true;
+    }
+    if (current.count >= 12) return false;
+    current.count += 1;
+    return true;
   }
 }

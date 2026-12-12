@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsDateString, IsMongoId, IsOptional, IsString, Matches } from 'class-validator';
+import {
+  IsDateString,
+  IsMongoId,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import type { BookingStatus } from './booking.schema.js';
 
 export class CreateBookingDto {
@@ -18,21 +25,31 @@ export class CreateBookingDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ required: false, example: 'Ahmed Khan' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   guestName?: string;
 
   @ApiProperty({ required: false, example: '+923001234567' })
   @IsOptional()
+  @IsString()
   @Matches(/^\+[1-9]\d{7,14}$/)
   guestPhone?: string;
+
+  @ApiProperty({ required: false, maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  customerLocation?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   guestSessionToken?: string;
 }
 

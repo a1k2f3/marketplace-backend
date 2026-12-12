@@ -121,6 +121,7 @@ export class BookingsService {
       guestSession: guestSession?._id,
       guestName: dto.guestName ?? guestSession?.name,
       guestPhone: dto.guestPhone ?? guestSession?.phone,
+      customerLocation: dto.customerLocation?.trim(),
       startAt,
       endAt,
       description: dto.description,
@@ -154,6 +155,14 @@ export class BookingsService {
         'Booking request submitted',
         'Your appointment request has been sent to the vendor.',
         { bookingId: booking.id, reference: booking.reference },
+      );
+    } else if (guestSession) {
+      await this.notifications.notifyGuest(
+        guestSession.id,
+        'booking',
+        'Booking request submitted',
+        'Your appointment request has been sent to the vendor.',
+        { bookingId: booking.id, reference: booking.reference, status: booking.status },
       );
     }
     await this.notifications.notifyUser(
@@ -248,6 +257,13 @@ export class BookingsService {
         { bookingId: cancelled.id, status: 'Cancelled' },
       );
     }
+    await this.notifications.notifyGuest(
+      guest.id,
+      'booking',
+      'Booking cancelled',
+      `Your booking ${cancelled.reference} was cancelled.`,
+      { bookingId: cancelled.id, reference: cancelled.reference, status: 'Cancelled' },
+    );
     return cancelled;
   }
 
@@ -400,6 +416,14 @@ export class BookingsService {
         `Your booking ${booking.reference} is now ${dto.status.toLowerCase()}.`,
         { bookingId: booking.id, status: dto.status },
       );
+    } else if (booking.guestSession) {
+      await this.notifications.notifyGuest(
+        booking.guestSession.toString(),
+        'booking',
+        `Booking ${dto.status.toLowerCase()}`,
+        `Your booking ${booking.reference} is now ${dto.status.toLowerCase()}.`,
+        { bookingId: booking.id, reference: booking.reference, status: dto.status },
+      );
     }
     if (isCustomer && vendor) {
       await this.notifications.notifyUser(
@@ -447,5 +471,5 @@ export class BookingsService {
 }
 
 function randomPart() {
-  return randomBytes(4).toString('hex').toUpperCase();
+  return randomBytes(12).toString('hex').toUpperCase();
 }

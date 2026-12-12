@@ -60,6 +60,9 @@ export class Booking {
   @Prop({ trim: true })
   description?: string;
 
+  @Prop({ trim: true, maxlength: 500 })
+  customerLocation?: string;
+
   @Prop({
     enum: ['Pending', 'Accepted', 'Rejected', 'Rescheduled', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'],
     default: 'Pending',

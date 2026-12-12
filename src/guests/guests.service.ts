@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { Model } from 'mongoose';
 import { GuestSession, GuestSessionDocument } from './guest-session.schema.js';
-import { CreateGuestSessionDto } from './guest.dto.js';
+import { CreateGuestSessionDto, UpdateGuestIdentityDto } from './guest.dto.js';
 
 @Injectable()
 export class GuestsService {
@@ -45,6 +45,19 @@ export class GuestsService {
 
   async getSession(token: string) {
     const session = await this.resolve(token);
+    return {
+      id: session.id,
+      name: session.name,
+      phone: session.phone,
+      expiresAt: session.expiresAt,
+    };
+  }
+
+  async updateIdentity(token: string, dto: UpdateGuestIdentityDto) {
+    const session = await this.resolve(token);
+    session.name = dto.name.trim();
+    if (dto.phone) session.phone = dto.phone;
+    await session.save();
     return {
       id: session.id,
       name: session.name,

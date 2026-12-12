@@ -22,9 +22,10 @@ export class ServicesController {
     @Query('lng') longitude?: string,
     @Query('radius') radius?: string,
     @Query('sort') sort?: string,
+    @Query('vendorId') vendorId?: string,
   ) {
     return this.services.search({
-      q, category, city, minPrice, maxPrice, latitude, longitude, radius, sort,
+      q, category, city, minPrice, maxPrice, latitude, longitude, radius, sort, vendorId,
     });
   }
 

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
@@ -12,6 +13,7 @@ export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
 
   @Post()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   create(
     @Body() dto: CreateBookingDto,
     @Headers('authorization') authorization?: string,
@@ -20,6 +22,7 @@ export class BookingsController {
   }
 
   @Get('reference/:reference')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   findByReference(
     @Param('reference') reference: string,
     @Headers('x-guest-session') guestSessionToken?: string,
@@ -28,6 +31,7 @@ export class BookingsController {
   }
 
   @Patch('reference/:reference/cancel')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   cancelGuest(
     @Param('reference') reference: string,
     @Headers('x-guest-session') guestSessionToken?: string,

@@ -41,10 +41,24 @@ export class VendorsService {
     return this.vendors.findOne({ user: new Types.ObjectId(userId) });
   }
 
-  async findPublic(city?: string) {
+  async findPublic(city?: string, location?: string) {
+    const filter: Record<string, unknown> = {
+      approvalStatus: 'Approved',
+      ...(city ? { city } : {}),
+    };
+    if (location?.trim()) {
+      if (location.trim().length > 100) {
+        throw new BadRequestException('location must be 100 characters or fewer');
+      }
+      const escapedLocation = location.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = ['city', 'area', 'address'].map((field) => ({
+        [field]: { $regex: escapedLocation, $options: 'i' },
+      }));
+    }
+
     return this.vendors
-      .find({ approvalStatus: 'Approved', ...(city ? { city } : {}) })
-      .select('-rejectionReason')
+      .find(filter)
+      .select('-rejectionReason -user')
       .sort({ averageRating: -1 })
       .lean();
   }
@@ -60,7 +74,7 @@ export class VendorsService {
           query: { approvalStatus: 'Approved' },
         },
       },
-      { $project: { rejectionReason: 0 } },
+      { $project: { rejectionReason: 0, user: 0 } },
       { $limit: 100 },
     ]);
   }
@@ -72,7 +86,7 @@ export class VendorsService {
     const vendor = await this.vendors.findOne({
       _id: id,
       approvalStatus: 'Approved',
-    });
+    }).select('-rejectionReason -user');
     if (!vendor) throw new NotFoundException('Vendor was not found');
     return vendor;
   }
